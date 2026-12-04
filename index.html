@@ -33,7 +33,8 @@
   [hidden] { display: none !important; }
 
   #glcanvas,
-  #cpucanvas {
+  #cpucanvas,
+  #rotcanvas {
     position: fixed;
     inset: 0;
     width: 100vw;
@@ -44,6 +45,7 @@
   }
 
   #glcanvas { z-index: 2; }
+  #rotcanvas { z-index: 3; }
   #cpucanvas { z-index: 1; }
 
   #surface {
@@ -357,6 +359,7 @@
   }
 
   .select-row button:hover { color: var(--ink); border-color: var(--line-strong); }
+  .select-row button.active { color: #000; background: var(--ink); border-color: var(--ink); }
 
   .points-list {
     min-height: 60px;
@@ -513,6 +516,142 @@
     letter-spacing: .015em;
   }
 
+  .function-list {
+    padding: 5px 8px 8px;
+  }
+
+  .function-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 8px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .function-row:last-child { border-bottom: 0; }
+  .function-row:hover { background: rgba(255, 255, 255, .035); }
+  .function-row.selected { background: rgba(255, 255, 255, .085); }
+
+  .fn-marker {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: transparent;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .function-row.selected .fn-marker {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #000;
+  }
+
+  .fn-copy {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .fn-name {
+    color: var(--ink);
+    font-size: 10.5px;
+    font-weight: 480;
+    letter-spacing: -.005em;
+  }
+
+  .fn-formula {
+    color: var(--muted-2);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .01em;
+  }
+
+  .function-row.selected .fn-formula { color: var(--muted); }
+
+  .custom-box {
+    padding: 11px;
+    border-top: 1px solid var(--line);
+  }
+
+  .expr-input {
+    width: 100%;
+    min-height: 52px;
+    resize: vertical;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .025);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.5;
+    outline: none;
+    scrollbar-width: thin;
+  }
+
+  .expr-input:focus { border-color: var(--line-strong); }
+
+  .expr-tools {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .expr-tools .ui-btn { flex: 1; min-height: 26px; padding: 0 8px; font-size: 7px; }
+
+  .expr-error {
+    margin-top: 7px;
+    padding: 6px 7px;
+    border: 1px solid rgba(255, 120, 120, .38);
+    border-radius: 2px;
+    color: #f2a9a9;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.5;
+  }
+
+  .expr-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 9px;
+  }
+
+  .expr-chip {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, .055);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 8px;
+    cursor: pointer;
+  }
+
+  .expr-chip:hover { color: #000; background: var(--ink); border-color: var(--ink); }
+
+  .expr-note {
+    margin-top: 8px;
+    color: var(--muted-2);
+    font-family: var(--mono);
+    font-size: 7px;
+    line-height: 1.6;
+  }
+
   .status {
     min-height: 14px;
     color: var(--muted);
@@ -605,23 +744,26 @@
 
 <canvas id="cpucanvas" aria-hidden="true" hidden></canvas>
 <canvas id="glcanvas" aria-label="Interactive Mandelbrot explorer"></canvas>
+<canvas id="rotcanvas" aria-hidden="true" hidden></canvas>
 <div id="surface" tabindex="0" aria-label="Mandelbrot interaction surface"></div>
 
 <div class="crosshair" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="brand">
-    <p class="eyebrow">Mandelbrot / live geometry</p>
-    <h1>Mandelbrot <span>Explorer</span></h1>
+    <p class="eyebrow" id="brandEyebrow">Mandelbrot / live geometry</p>
+    <h1 id="brandTitle">Mandelbrot <span>Explorer</span></h1>
   </div>
   <div class="actions">
     <button class="ui-btn" id="saveBtn" type="button">Save point</button>
     <button class="ui-btn active" id="pointsBtn" type="button">Points</button>
+    <button class="ui-btn" id="functionsBtn" type="button">Functions</button>
     <button class="ui-btn" id="helpBtn" type="button">?</button>
   </div>
 </header>
 
 <div class="hud" id="hud">
+  <div><span class="quote">function</span> <strong id="hudFunction">Mandelbrot · z²+c</strong></div>
   <div><span class="quote">c</span> <strong id="hudCenter">—</strong></div>
   <div><span class="quote">scale</span> <strong id="hudScale">—</strong> <span class="quote">·</span> <span class="quote">zoom</span> <strong id="hudZoom">—</strong> <span class="quote">·</span> <span class="quote">angle</span> <strong id="hudAngle">—</strong> <span class="quote">·</span> <span class="quote">iter</span> <strong id="hudIter">—</strong></div>
   <div class="status" id="status"></div>
@@ -675,6 +817,79 @@
   <input type="file" id="importFile" accept=".json,application/json" hidden>
 </aside>
 
+<aside class="panel" id="functionsPanel" aria-label="Explore function" hidden>
+  <div class="panel-head">
+    <span>Functions</span>
+    <button class="panel-close" id="functionsCloseBtn" type="button" aria-label="Close functions">×</button>
+  </div>
+
+  <div class="function-list" id="functionList">
+    <button class="function-row selected" data-fn="mandelbrot" type="button">
+      <span class="fn-marker" aria-hidden="true">✓</span>
+      <span class="fn-copy">
+        <span class="fn-name">Mandelbrot</span>
+        <span class="fn-formula">zₙ₊₁ = zₙ² + c</span>
+      </span>
+    </button>
+    <button class="function-row" data-fn="tribrot" type="button">
+      <span class="fn-marker" aria-hidden="true">✓</span>
+      <span class="fn-copy">
+        <span class="fn-name">Tribrot</span>
+        <span class="fn-formula">zₙ₊₁ = zₙ³ + c</span>
+      </span>
+    </button>
+    <button class="function-row" data-fn="custom" type="button">
+      <span class="fn-marker" aria-hidden="true">✓</span>
+      <span class="fn-copy">
+        <span class="fn-name">Custom</span>
+        <span class="fn-formula" id="customFormula">z^2+c</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="custom-box">
+    <div class="nav-title">Your function · z → ?</div>
+    <textarea class="expr-input" id="functionExpr" rows="2" spellcheck="false" autocomplete="off" aria-label="Custom iteration expression">z^2+c</textarea>
+    <div class="expr-tools">
+      <button class="ui-btn" id="applyExprBtn" type="button">Apply · Enter</button>
+      <button class="ui-btn" id="exprDefaultBtn" type="button">Reset</button>
+    </div>
+    <div class="select-row" style="padding-top:8px;">
+      <span>Start z at</span>
+      <button id="z0Zero" type="button" class="active">0</button>
+      <button id="z0C" type="button">c</button>
+    </div>
+    <div class="expr-error" id="functionError" hidden></div>
+    <div class="expr-chips" id="exprChips">
+      <button class="expr-chip" data-ins="z" type="button">z</button>
+      <button class="expr-chip" data-ins="c" type="button">c</button>
+      <button class="expr-chip" data-ins="i" type="button">i</button>
+      <button class="expr-chip" data-ins="pi" type="button">pi</button>
+      <button class="expr-chip" data-ins="+" type="button">+</button>
+      <button class="expr-chip" data-ins="-" type="button">−</button>
+      <button class="expr-chip" data-ins="*" type="button">*</button>
+      <button class="expr-chip" data-ins="/" type="button">/</button>
+      <button class="expr-chip" data-ins="^" type="button">^</button>
+      <button class="expr-chip" data-ins="()" data-caret="1" type="button">( )</button>
+      <button class="expr-chip" data-ins="sin()" data-caret="4" type="button">sin</button>
+      <button class="expr-chip" data-ins="cos()" data-caret="4" type="button">cos</button>
+      <button class="expr-chip" data-ins="tan()" data-caret="4" type="button">tan</button>
+      <button class="expr-chip" data-ins="sin^-1()" data-caret="7" type="button">sin⁻¹</button>
+      <button class="expr-chip" data-ins="cos^-1()" data-caret="7" type="button">cos⁻¹</button>
+      <button class="expr-chip" data-ins="tan^-1()" data-caret="7" type="button">tan⁻¹</button>
+      <button class="expr-chip" data-ins="log()" data-caret="4" type="button">log</button>
+      <button class="expr-chip" data-ins="ln()" data-caret="3" type="button">ln</button>
+      <button class="expr-chip" data-ins="exp()" data-caret="4" type="button">exp</button>
+    </div>
+    <div class="expr-note">
+      Complex everywhere · log = ln · constants pi, e, i.
+      Inverse trig: sin⁻¹(c), cos⁻¹(c), tan⁻¹(c) or asin(c), acos(c), atan(c).
+      Custom views switch to float64 below scale 1e-3 — float32 breaks down before the built-ins do.
+      Enter applies, Shift+Enter adds a line. Press <strong>B</strong> to close.
+    </div>
+  </div>
+</aside>
+
 <div class="help" id="helpPanel" hidden>
   <div class="help-head">
     <span>Info / controls</span>
@@ -695,6 +910,9 @@
     <b>navigate</b><span>type scale, x, y or upload JSON</span>
     <b>S</b><span>save point + copy values</span>
     <b>P</b><span>points panel</span>
+    <b>B</b><span>functions panel · Mandelbrot / Tribrot / custom</span>
+    <b>custom fn</b><span>type z → expression, Enter to apply</span>
+    <b>sin⁻¹ / asin</b><span>inverse trig · also cos⁻¹, tan⁻¹</span>
     <b>I</b><span>this info panel</span>
     <b>H</b><span>hide HUD, title and hints</span>
     <b>R</b><span>reset view</span>
@@ -713,6 +931,8 @@
 
   const $ = id => document.getElementById(id);
   const canvas = $("glcanvas");
+  const rotCanvas = $("rotcanvas");
+  const rotCtx = rotCanvas.getContext("2d");
   const cpuCanvas = $("cpucanvas");
   const cpuCtx = cpuCanvas.getContext("2d", { alpha: false });
   const surface = $("surface");
@@ -723,11 +943,47 @@
   // Below this scale the GPU is not used at all. CPU renders a fast preview
   // first, then a full-quality float64 pass once the view has been still.
   const CPU_THRESHOLD = 5e-5;
+  // Custom formulas estimate the derivative numerically, which needs more
+  // float32 headroom than the analytic built-ins. Switch to float64 sooner.
+  const CUSTOM_CPU_THRESHOLD = 1e-3;
+  function cpuThreshold() {
+    return state.fn === "custom" ? CUSTOM_CPU_THRESHOLD : CPU_THRESHOLD;
+  }
   const CPU_FULL_DELAY = 500;
-  const DEFAULT_VIEW = { cx: -0.6, cy: 0, scale: 3.0, angle: 0 };
   const STORE_POINTS = "mandelbrot-explore.points.v1";
   const STORE_VIEW = "mandelbrot-explore.view.v1";
   const STORE_HIDE_DEFAULTS = "mandelbrot-explore.hideDefaults.v1";
+  const STORE_FUNCTION = "explore-flex.function.v1";
+  const STORE_CUSTOM_EXPR = "explore-flex.customExpr.v1";
+  const STORE_Z0 = "explore-flex.z0.v1";
+  const DEFAULT_CUSTOM_EXPR = "z^2+c";
+
+  // The function changes the iteration z → z^p + c. Each one has its own
+  // reset view so R lands somewhere useful for that shape.
+  const FUNCTIONS = {
+    mandelbrot: {
+      name: "Mandelbrot", formula: "z²+c", power: 2,
+      view: { cx: -0.6, cy: 0, scale: 3.0, angle: 0 }
+    },
+    tribrot: {
+      name: "Tribrot", formula: "z³+c", power: 3,
+      view: { cx: 0, cy: 0, scale: 4.0, angle: 0 }
+    }
+  };
+  const DEFAULT_FUNCTION = "mandelbrot";
+
+  function currentFunction() {
+    if (state.fn === "custom") {
+      const expr = state.customExpr;
+      return {
+        name: "Custom",
+        formula: expr.length > 22 ? `${expr.slice(0, 22)}…` : expr,
+        power: 0,
+        view: FUNCTIONS.mandelbrot.view
+      };
+    }
+    return FUNCTIONS[state.fn];
+  }
 
   // Camera states recovered for editor.html. These are the validation points.
   const EDITOR_POINTS = [
@@ -740,11 +996,14 @@
   ].map(p => ({ ...p, default: true, include: true }));
 
   const state = {
-    cx: DEFAULT_VIEW.cx,
-    cy: DEFAULT_VIEW.cy,
-    scale: DEFAULT_VIEW.scale,
-    angle: DEFAULT_VIEW.angle,
+    cx: FUNCTIONS[DEFAULT_FUNCTION].view.cx,
+    cy: FUNCTIONS[DEFAULT_FUNCTION].view.cy,
+    scale: FUNCTIONS[DEFAULT_FUNCTION].view.scale,
+    angle: FUNCTIONS[DEFAULT_FUNCTION].view.angle,
     invert: false,
+    fn: DEFAULT_FUNCTION,
+    customExpr: DEFAULT_CUSTOM_EXPR,
+    z0: "zero",
     points: [],
     activePoint: null,
     hideDefaults: false,
@@ -769,6 +1028,11 @@
   let cpuPending = null;
   let cpuJobSeq = 0;
   let cpuLastSignature = null;
+  let customCompiled = null; // { expr, js, glsl } for the current custom function
+  let rotCache = null;       // square pre-render used to spin the view cheaply
+  let rotating = false;
+  let rotCpuBusy = false;    // a CPU square is being prepared in the workers
+  let pendingRotation = false;
   let lastStatus = "Drag to pan · ctrl locks axis · wheel or double-click zoom.";
 
   /* ── tiny DOM helpers ─────────────────────────────────── */
@@ -879,6 +1143,45 @@
 
   function persistHideDefaults() {
     try { localStorage.setItem(STORE_HIDE_DEFAULTS, state.hideDefaults ? "1" : "0"); } catch (e) {}
+  }
+
+  function loadStoredFunction() {
+    try {
+      const key = localStorage.getItem(STORE_FUNCTION);
+      return key && (FUNCTIONS[key] || key === "custom") ? key : DEFAULT_FUNCTION;
+    } catch (e) {
+      return DEFAULT_FUNCTION;
+    }
+  }
+
+  function persistFunction() {
+    try { localStorage.setItem(STORE_FUNCTION, state.fn); } catch (e) {}
+  }
+
+  function loadStoredCustomExpr() {
+    try {
+      const value = localStorage.getItem(STORE_CUSTOM_EXPR);
+      return value && value.trim() ? value.trim().slice(0, 240) : DEFAULT_CUSTOM_EXPR;
+    } catch (e) {
+      return DEFAULT_CUSTOM_EXPR;
+    }
+  }
+
+  function persistCustomExpr() {
+    try { localStorage.setItem(STORE_CUSTOM_EXPR, state.customExpr); } catch (e) {}
+  }
+
+  function loadStoredZ0() {
+    try {
+      const value = localStorage.getItem(STORE_Z0);
+      return value === "c" ? "c" : "zero";
+    } catch (e) {
+      return "zero";
+    }
+  }
+
+  function persistZ0() {
+    try { localStorage.setItem(STORE_Z0, state.z0); } catch (e) {}
   }
 
   function loadStoredView() {
@@ -1031,6 +1334,7 @@
   }
 
   function rotateTo(angle) {
+    if (!rotating && !(drag && drag.mode === "rotate")) beginRotation();
     let a = angle % 360;
     if (a < 0) a += 360;
     state.angle = a;
@@ -1042,9 +1346,406 @@
     updateHud();
     syncNavigateFields();
     cpuLastSignature = null;
+    if (rotating && rotCache && rotCache.key !== rotationKey()) stopRotationDisplay();
+    if (rotating) {
+      drawRotated();
+      schedulePersist();
+      return;
+    }
+    if (rotCpuBusy) {
+      schedulePersist();
+      return;
+    }
     setInteractive();
     scheduleFull();
     schedulePersist();
+  }
+
+  /* ── custom expression compiler ────────────────────────
+     A tiny parser turns "z → expression" into two scalar programs: GLSL for
+     the live WebGL pass and JS for the float64 CPU worker. Only whitelisted
+     tokens ever become code, so the page cannot run arbitrary scripts. */
+  const EXPR_FUNCS = new Set([
+    "sin", "cos", "tan", "log", "ln", "exp",
+    "asin", "acos", "atan", "arcsin", "arccos", "arctan"
+  ]);
+  const EXPR_VARS = new Set(["z", "c", "i", "pi", "e"]);
+
+  function tokenizeExpression(source) {
+    const raw = [];
+    let i = 0;
+    while (i < source.length) {
+      const ch = source[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        let s = "";
+        while (i < source.length && /[0-9.]/.test(source[i])) s += source[i++];
+        if (source[i] === "e" || source[i] === "E") {
+          const mark = i;
+          i++;
+          if (source[i] === "+" || source[i] === "-") i++;
+          const start = i;
+          while (i < source.length && /[0-9]/.test(source[i])) i++;
+          if (i > start) s += source.slice(mark, i);
+          else i = mark;
+        }
+        const v = Number(s);
+        if (!Number.isFinite(v)) throw new Error(`Bad number "${s}".`);
+        raw.push({ t: "num", v });
+        continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let s = "";
+        while (i < source.length && /[A-Za-z0-9_]/.test(source[i])) s += source[i++];
+        raw.push({ t: "id", v: s });
+        continue;
+      }
+      if ("+-*/^(),".includes(ch)) { raw.push({ t: ch }); i++; continue; }
+      throw new Error(`Character "${ch}" is not allowed.`);
+    }
+
+    // Friendly implicit multiplication: 2z, 3(z+c), etc.
+    const out = [];
+    for (let k = 0; k < raw.length; k++) {
+      const a = raw[k], b = raw[k + 1];
+      out.push(a);
+      if (!b) continue;
+      const prev = raw[k - 1];
+      const aEnds = a.t === "num" || a.t === ")" ||
+        (a.t === "id" && !EXPR_FUNCS.has(a.v));
+      const bStarts = b.t === "num" || b.t === "id" || b.t === "(";
+      // Keep sin^-1(c) intact: don't turn the exponent's 1 into 1*(c).
+      const exponentParen = a.t === "num" && b.t === "(" && (
+        (prev && prev.t === "^") ||
+        (prev && (prev.t === "-" || prev.t === "+") && raw[k - 2] && raw[k - 2].t === "^")
+      );
+      if (aEnds && bStarts && !exponentParen) out.push({ t: "*" });
+    }
+    return out;
+  }
+
+  function normalizeFuncName(name) {
+    if (name === "arcsin") return "asin";
+    if (name === "arccos") return "acos";
+    if (name === "arctan") return "atan";
+    return name;
+  }
+
+  function parseExpression(source) {
+    const toks = tokenizeExpression(source);
+    if (!toks.length) throw new Error("Type an expression first.");
+    let p = 0;
+    const peek = () => toks[p];
+
+    function expression() {
+      let node = term();
+      while (peek() && (peek().t === "+" || peek().t === "-")) {
+        const op = toks[p++].t;
+        node = { t: "bin", op, a: node, b: term() };
+      }
+      return node;
+    }
+    function term() {
+      let node = unary();
+      while (peek() && (peek().t === "*" || peek().t === "/")) {
+        const op = toks[p++].t;
+        node = { t: "bin", op, a: node, b: unary() };
+      }
+      return node;
+    }
+    function unary() {
+      if (peek() && (peek().t === "-" || peek().t === "+")) {
+        const op = toks[p++].t;
+        return { t: "un", op, a: unary() };
+      }
+      return power();
+    }
+    function power() {
+      const node = primary();
+      if (peek() && peek().t === "^") {
+        p++;
+        return { t: "bin", op: "^", a: node, b: unary() };
+      }
+      return node;
+    }
+    function primary() {
+      const tok = toks[p++];
+      if (!tok) throw new Error("The expression ends too early.");
+      if (tok.t === "num") return { t: "num", v: tok.v };
+      if (tok.t === "(") {
+        const node = expression();
+        if (!peek() || peek().t !== ")") throw new Error("Missing closing ).");
+        p++;
+        return node;
+      }
+      if (tok.t === "id") {
+        if (EXPR_FUNCS.has(tok.v)) {
+          let name = normalizeFuncName(tok.v);
+          // sin^-1(c), cos^-1(c), tan^-1(c) are the inverse functions.
+          if (peek() && peek().t === "^") {
+            const save = p;
+            p++;
+            let neg = false;
+            if (peek() && (peek().t === "-" || peek().t === "+")) {
+              neg = peek().t === "-";
+              p++;
+            }
+            if (neg && peek() && peek().t === "num" && peek().v === 1) {
+              p++;
+              const inverse = { sin: "asin", cos: "acos", tan: "atan" }[name];
+              if (!inverse) throw new Error(`${tok.v}^-1 is not defined.`);
+              name = inverse;
+            } else {
+              p = save;
+            }
+          }
+          if (!peek() || peek().t !== "(") throw new Error(`${tok.v} needs (...).`);
+          p++;
+          const node = expression();
+          if (!peek() || peek().t !== ")") throw new Error("Missing closing ).");
+          p++;
+          return { t: "call", name, a: node };
+        }
+        if (EXPR_VARS.has(tok.v)) return { t: "var", name: tok.v };
+        throw new Error(`Unknown name "${tok.v}". Use z, c, i, pi, e.`);
+      }
+      throw new Error(`Unexpected "${tok.t}".`);
+    }
+
+    const ast = expression();
+    if (p < toks.length) throw new Error(`Unexpected "${toks[p].t}".`);
+    return ast;
+  }
+
+  function emitExpression(ast, lang) {
+    const glsl = lang === "glsl";
+    const f = name => glsl ? name : "Math." + (name === "atan" ? "atan2" : name);
+    const mx = (a, b) => glsl ? `max(${a}, ${b})` : `Math.max(${a}, ${b})`;
+    const num = v => glsl && Number.isInteger(v) ? `${v}.0` : String(v);
+    const lines = [];
+    let seq = 0;
+
+    function pair(r, i) {
+      const n = seq++;
+      if (glsl) lines.push(`  vec2 t${n} = vec2(${r}, ${i});`);
+      else {
+        lines.push(`  const t${n}r = ${r};`);
+        lines.push(`  const t${n}i = ${i};`);
+      }
+      return glsl ? [`t${n}.x`, `t${n}.y`] : [`t${n}r`, `t${n}i`];
+    }
+    function scalar(expr) {
+      const n = seq++;
+      lines.push(`  ${glsl ? "float" : "const"} s${n} = ${expr};`);
+      return `s${n}`;
+    }
+    function mag(r, i) {
+      return glsl ? `sqrt((${r})*(${r})+(${i})*(${i}))` : `Math.hypot(${r}, ${i})`;
+    }
+    function divide(ar, ai, br, bi) {
+      const d = scalar(`(${br})*(${br})+(${bi})*(${bi})`);
+      return pair(`((${ar})*(${br})+(${ai})*(${bi}))/(${d})`,
+                  `((${ai})*(${br})-(${ar})*(${bi}))/(${d})`);
+    }
+    const one = glsl ? "1.0" : "1";
+    const two = glsl ? "2.0" : "2";
+    const half = "0.5";
+    function integerPower(ar, ai, n) {
+      const zero = glsl ? "0.0" : "0";
+      if (n === 0) return [one, zero];
+      let rr = ar, ii = ai;
+      for (let k = 1; k < n; k++) {
+        [rr, ii] = pair(`(${rr})*(${ar})-(${ii})*(${ai})`,
+                        `(${rr})*(${ai})+(${ii})*(${ar})`);
+      }
+      return n < 0 ? divide(one, zero, rr, ii) : [rr, ii];
+    }
+    function sqrtPair(ar, ai) {
+      const m = scalar(mag(ar, ai));
+      const th = scalar(`${f("atan")}(${ai}, ${ar})`);
+      const root = scalar(`${f("sqrt")}(${mx(m, glsl ? "0.0" : "0")})`);
+      return pair(`(${root})*${f("cos")}(${half}*(${th}))`,
+                  `(${root})*${f("sin")}(${half}*(${th}))`);
+    }
+
+    function walk(node) {
+      const zero = glsl ? "0.0" : "0";
+      if (node.t === "num") return [num(node.v), zero];
+      if (node.t === "var") {
+        if (node.name === "z") return ["zr", "zi"];
+        if (node.name === "c") return ["cr", "ci"];
+        if (node.name === "i") return [zero, glsl ? "1.0" : "1"];
+        if (node.name === "pi") return [glsl ? "3.141592653589793" : "Math.PI", zero];
+        return [glsl ? "2.718281828459045" : "Math.E", zero];
+      }
+      if (node.t === "un") {
+        const [r, i] = walk(node.a);
+        return node.op === "+" ? [r, i] : pair(`-(${r})`, `-(${i})`);
+      }
+      if (node.t === "bin") {
+        const [ar, ai] = walk(node.a);
+        const [br, bi] = walk(node.b);
+        if (node.op === "+") return pair(`(${ar})+(${br})`, `(${ai})+(${bi})`);
+        if (node.op === "-") return pair(`(${ar})-(${br})`, `(${ai})-(${bi})`);
+        if (node.op === "*") return pair(`(${ar})*(${br})-(${ai})*(${bi})`,
+                                         `(${ar})*(${bi})+(${ai})*(${br})`);
+        if (node.op === "/") return divide(ar, ai, br, bi);
+        if (node.b.t === "num" && Number.isInteger(node.b.v) && Math.abs(node.b.v) <= 32) {
+          return integerPower(ar, ai, node.b.v);
+        }
+        const m = scalar(mag(ar, ai));
+        const la = scalar(`${f("log")}(${mx(m, "1e-30")})`);
+        const th = scalar(`${f("atan")}(${ai}, ${ar})`);
+        const wr = scalar(`(${br})*(${la})-(${bi})*(${th})`);
+        const wi = scalar(`(${br})*(${th})+(${bi})*(${la})`);
+        const e = scalar(`${f("exp")}(${wr})`);
+        return pair(`(${e})*${f("cos")}(${wi})`, `(${e})*${f("sin")}(${wi})`);
+      }
+      if (node.t === "call") {
+        const [ar, ai] = walk(node.a);
+        if (node.name === "sin") {
+          return pair(`${f("sin")}(${ar})*${f("cosh")}(${ai})`,
+                      `${f("cos")}(${ar})*${f("sinh")}(${ai})`);
+        }
+        if (node.name === "cos") {
+          return pair(`${f("cos")}(${ar})*${f("cosh")}(${ai})`,
+                      `-${f("sin")}(${ar})*${f("sinh")}(${ai})`);
+        }
+        if (node.name === "tan") {
+          const [sr, si] = pair(`${f("sin")}(${ar})*${f("cosh")}(${ai})`,
+                                `${f("cos")}(${ar})*${f("sinh")}(${ai})`);
+          const [crr, cri] = pair(`${f("cos")}(${ar})*${f("cosh")}(${ai})`,
+                                  `-${f("sin")}(${ar})*${f("sinh")}(${ai})`);
+          return divide(sr, si, crr, cri);
+        }
+        if (node.name === "asin" || node.name === "acos" || node.name === "atan") {
+          if (node.name === "atan") {
+            // atan(z) = (i/2) ln((1 - iz) / (1 + iz))
+            const [ur, ui] = pair(`${one}+(${ai})`, `-(${ar})`);
+            const [vr, vi] = pair(`${one}-(${ai})`, `${ar}`);
+            const [qr, qi] = divide(ur, ui, vr, vi);
+            const m = scalar(mag(qr, qi));
+            const th = scalar(`${f("atan")}(${qi}, ${qr})`);
+            const lg = scalar(`${f("log")}(${mx(m, "1e-30")})`);
+            return pair(`-${half}*(${th})`, `${half}*(${lg})`);
+          }
+          // asin(z) = -i ln(iz + sqrt(1 - z^2))
+          const [zr2, zi2] = pair(`(${ar})*(${ar})-(${ai})*(${ai})`, `${two}*(${ar})*(${ai})`);
+          const [sr, si] = sqrtPair(`${one}-(${zr2})`, `-(${zi2})`);
+          const [tr, ti] = pair(`(${sr})-(${ai})`, `(${si})+(${ar})`);
+          const m = scalar(mag(tr, ti));
+          const th = scalar(`${f("atan")}(${ti}, ${tr})`);
+          const lg = scalar(`${f("log")}(${mx(m, "1e-30")})`);
+          if (node.name === "asin") return pair(th, `-(${lg})`);
+          // acos(z) = pi/2 - asin(z)
+          return pair(`1.5707963267948966-(${th})`, `${lg}`);
+        }
+        if (node.name === "exp") {
+          const e = scalar(`${f("exp")}(${ar})`);
+          return pair(`(${e})*${f("cos")}(${ai})`, `(${e})*${f("sin")}(${ai})`);
+        }
+        if (node.name === "log" || node.name === "ln") {
+          const m = scalar(mag(ar, ai));
+          return pair(`${f("log")}(${mx(m, "1e-30")})`, `${f("atan")}(${ai}, ${ar})`);
+        }
+      }
+      throw new Error("Could not compile the expression.");
+    }
+
+    const [rr, ii] = walk(ast);
+    if (glsl) {
+      lines.push(`  return vec2(${rr}, ${ii});`);
+      return `vec2 cfn(vec2 z, vec2 c) {\n  float zr = z.x;\n  float zi = z.y;\n  float cr = c.x;\n  float ci = c.y;\n${lines.join("\n")}\n}`;
+    }
+    lines.push(`  out[0] = ${rr};`);
+    lines.push(`  out[1] = ${ii};`);
+    return `function cfn(zr, zi, cr, ci, out) {\n${lines.join("\n")}\n}`;
+  }
+
+  function constantValue(node) {
+    if (node.t === "num") return node.v;
+    if (node.t === "var") {
+      if (node.name === "pi") return Math.PI;
+      if (node.name === "e") return Math.E;
+      return null;
+    }
+    if (node.t === "un") {
+      const v = constantValue(node.a);
+      return v === null ? null : (node.op === "-" ? -v : v);
+    }
+    if (node.t === "bin") {
+      const a = constantValue(node.a), b = constantValue(node.b);
+      if (a === null || b === null) return null;
+      if (node.op === "+") return a + b;
+      if (node.op === "-") return a - b;
+      if (node.op === "*") return a * b;
+      if (node.op === "/") return b === 0 ? null : a / b;
+      if (node.op === "^") return Math.pow(a, b);
+    }
+    return null;
+  }
+
+  // z^n + c (and z*z*...+c) has an exact derivative, so it can use the same
+  // single-orbit distance estimate as the built-ins instead of a second orbit.
+  function powerOfZ(node) {
+    if (node.t === "var" && node.name === "z") return { kind: "int", value: 1 };
+    if (node.t === "bin" && node.op === "*") {
+      const a = powerOfZ(node.a), b = powerOfZ(node.b);
+      if (a && b && a.kind === "int" && b.kind === "int") {
+        return { kind: "int", value: a.value + b.value };
+      }
+      return null;
+    }
+    if (node.t === "bin" && node.op === "^" && node.a.t === "var" && node.a.name === "z") {
+      const k = constantValue(node.b);
+      if (k === null || !Number.isFinite(k)) return null;
+      if (Number.isInteger(k) && k >= 1 && k <= 64) return { kind: "int", value: k };
+      return { kind: "const", value: k };
+    }
+    return null;
+  }
+
+  function usesOnlyC(node) {
+    if (node.t === "num") return true;
+    if (node.t === "var") return node.name !== "z";
+    if (node.t === "un") return usesOnlyC(node.a);
+    if (node.t === "bin") return usesOnlyC(node.a) && usesOnlyC(node.b);
+    if (node.t === "call") return usesOnlyC(node.a);
+    return false;
+  }
+
+  // z^n + f(c): the z part has an exact derivative; f'(c) is constant for a
+  // pixel, so a one-off finite difference outside the loop is nearly free.
+  function analyticParts(ast) {
+    if (ast.t !== "bin" || ast.op !== "+") return null;
+    for (const [a, b] of [[ast.a, ast.b], [ast.b, ast.a]]) {
+      const n = powerOfZ(a);
+      if (n && usesOnlyC(b)) return { z: n, cAst: b };
+    }
+    return null;
+  }
+
+  function compileCustomExpression(source) {
+    const ast = parseExpression(source);
+    const js = emitExpression(ast, "js");
+    const glsl = emitExpression(ast, "glsl");
+    new Function("zr", "zi", "cr", "ci", "out", js); // syntax check before use
+
+    let analytic = null;
+    const parts = analyticParts(ast);
+    if (parts) {
+      const cGlsl = emitExpression(parts.cAst, "glsl")
+        .replace("vec2 cfn(vec2 z, vec2 c)", "vec2 cfnC(vec2 c)")
+        .replace("  float zr = z.x;\n  float zi = z.y;\n", "");
+      const cJs = emitExpression(parts.cAst, "js")
+        .replace("function cfn(zr, zi, cr, ci, out)", "function cfnC(cr, ci, out)");
+      analytic = {
+        power: parts.z.kind === "int" ? parts.z.value : 0,
+        exponent: parts.z.kind === "const" ? parts.z.value : null,
+        cGlsl, cJs
+      };
+    }
+    return { expr: source, js, glsl, analytic };
   }
 
   /* ── WebGL setup ──────────────────────────────────────── */
@@ -1055,33 +1756,22 @@
     void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
   `;
 
-  const FAST_FRAGMENT = `#version 300 es
-    precision highp float;
-    uniform vec2 uRes;
-    uniform vec2 uCenter;
-    uniform float uScale;
-    uniform float uCos;
-    uniform float uSin;
-    uniform int uMaxIter;
-    uniform bool uInvert;
-    out vec4 outColor;
-
-    void main() {
-      vec2 frag = gl_FragCoord.xy;
-      float nx = (frag.x - 0.5 * uRes.x) / uRes.y;
-      float ny = (0.5 * uRes.y - frag.y) / uRes.y;
-      float dyr = ny * uCos - nx * uSin;
-      float dxr = nx * uCos + ny * uSin;
-      float cr = uCenter.x + dyr * uScale;
-      float ci = uCenter.y - dxr * uScale;
-      float zr = 0.0;
-      float zi = 0.0;
-      float dzr = 0.0;
-      float dzi = 0.0;
-      float m2 = 0.0;
-      bool escaped = false;
-      int iter = 0;
-      for (iter = 0; iter < uMaxIter; iter++) {
+  function fragmentSource(customFn, analytic = null) {
+    // z^n + f(c) gets the exact z derivative; f'(c) is sampled once per pixel
+    // outside the loop. Other custom formulas need a second orbit per step.
+    const builtinStep = `
+      if (uPower == 3) {
+        float z2r = zr * zr - zi * zi;
+        float z2i = 2.0 * zr * zi;
+        float ndzr = 3.0 * (z2r * dzr - z2i * dzi) + 1.0;
+        float ndzi = 3.0 * (z2r * dzi + z2i * dzr);
+        dzr = ndzr;
+        dzi = ndzi;
+        float nzr = z2r * zr - z2i * zi + cr;
+        float nzi = z2r * zi + z2i * zr + ci;
+        zr = nzr;
+        zi = nzi;
+      } else {
         float ndzr = 2.0 * (zr * dzr - zi * dzi) + 1.0;
         float ndzi = 2.0 * (zr * dzi + zi * dzr);
         dzr = ndzr;
@@ -1090,21 +1780,112 @@
         float zi2 = zi * zi;
         zi = 2.0 * zr * zi + ci;
         zr = zr2 - zi2 + cr;
-        m2 = zr * zr + zi * zi;
-        if (m2 > 16.0) { escaped = true; break; }
       }
-      float shade = 0.0;
-      if (escaped) {
-        float mod = sqrt(m2);
-        float dmag = sqrt(dzr * dzr + dzi * dzi);
-        float dist = dmag > 1e-12 ? mod * log(mod) / dmag : 0.0;
-        float px = dist * (uRes.y / uScale);
-        shade = max(exp(-px / 1.35), exp(-px / 4.5) * 0.16);
+    `;
+    const gnum = v => Number.isInteger(v) ? `${v}.0` : String(v);
+    const analyticStep = analytic && analytic.exponent !== null
+      ? `
+        float ka = ${gnum(analytic.exponent)};
+        float kb = ${gnum(analytic.exponent - 1)};
+        vec2 zk = cpowK(vec2(zr, zi), ka);
+        vec2 zk1 = cpowK(vec2(zr, zi), kb);
+        float ndr = ka * (zk1.x * dzr - zk1.y * dzi) + fp.x;
+        float ndi = ka * (zk1.x * dzi + zk1.y * dzr) + fp.y;
+        dzr = ndr;
+        dzi = ndi;
+        zr = zk.x + fa.x;
+        zi = zk.y + fa.y;
+      `
+      : `
+        vec2 v = vec2(1.0, 0.0);
+        vec2 d = vec2(0.0);
+        for (int k = 0; k < ${analytic ? analytic.power : 0}; k++) {
+          d = cmul(d, vec2(zr, zi)) + v;
+          v = cmul(v, vec2(zr, zi));
+        }
+        float ndr = d.x * dzr - d.y * dzi + fp.x;
+        float ndi = d.x * dzi + d.y * dzr + fp.y;
+        dzr = ndr;
+        dzi = ndi;
+        zr = v.x + fa.x;
+        zi = v.y + fa.y;
+      `;
+    const numericStep = `
+      vec2 nz = cfn(vec2(zr, zi), vec2(cr, ci));
+      vec2 nzp = cfn(zp, vec2(cr + eps, ci));
+      zr = nz.x; zi = nz.y; zp = nzp;
+    `;
+    const deShade = `
+      float dmag = sqrt(dzr * dzr + dzi * dzi);
+      float dist = dmag > 1e-12 ? mod * log(mod) / dmag : 0.0;
+      float px = dist * (uRes.y / uScale);
+      shade = max(exp(-px / 1.35), exp(-px / 4.5) * 0.16);
+    `;
+    const numericShade = `
+      vec2 dz = (zp - vec2(zr, zi)) / eps;
+      float dmag = length(dz);
+      float dist = dmag > 1e-12 ? mod * log(mod) / dmag : 0.0;
+      float px = dist * (uRes.y / uScale);
+      shade = max(exp(-px / 1.35), exp(-px / 4.5) * 0.16);
+    `;
+    const step = analytic ? analyticStep : (customFn ? numericStep : builtinStep);
+    const shade = customFn && !analytic ? numericShade : deShade;
+    return `#version 300 es
+      precision highp float;
+      uniform vec2 uRes;
+      uniform vec2 uCenter;
+      uniform float uScale;
+      uniform float uCos;
+      uniform float uSin;
+      uniform int uMaxIter;
+      uniform int uPower;
+      uniform bool uInvert;
+      uniform bool uStartC;
+      out vec4 outColor;
+
+      ${analytic && analytic.exponent === null ? "vec2 cmul(vec2 a, vec2 b) { return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }" : ""}
+      ${analytic && analytic.exponent !== null ? "vec2 cpowK(vec2 a, float k) { float la = log(max(length(a), 1e-30)); float th = atan(a.y, a.x); float e = exp(k * la); return e * vec2(cos(k * th), sin(k * th)); }" : ""}
+      ${analytic ? analytic.cGlsl : ""}
+      ${customFn && !analytic ? customFn : ""}
+
+      void main() {
+        vec2 frag = gl_FragCoord.xy;
+        float nx = (frag.x - 0.5 * uRes.x) / uRes.y;
+        float ny = (0.5 * uRes.y - frag.y) / uRes.y;
+        float dyr = ny * uCos - nx * uSin;
+        float dxr = nx * uCos + ny * uSin;
+        float cr = uCenter.x + dyr * uScale;
+        float ci = uCenter.y - dxr * uScale;
+        ${customFn ? "float eps = clamp(uScale * 1e-3, 1e-6, 1e-3);" : ""}
+        ${analytic ? `
+          vec2 fa = cfnC(vec2(cr, ci));
+          vec2 fx = (cfnC(vec2(cr + eps, ci)) - fa) / eps;
+          vec2 fy = (cfnC(vec2(cr, ci + eps)) - fa) / eps;
+          vec2 fp = dot(fx, fx) >= dot(fy, fy) ? fx : fy;
+        ` : ""}
+        float zr = uStartC ? cr : 0.0;
+        float zi = uStartC ? ci : 0.0;
+        float dzr = uStartC ? 1.0 : 0.0;
+        float dzi = 0.0;
+        ${customFn && !analytic ? "vec2 zp = uStartC ? vec2(cr + eps, ci) : vec2(0.0);" : ""}
+        float m2 = 0.0;
+        bool escaped = false;
+        int iter = 0;
+        for (iter = 0; iter < uMaxIter; iter++) {
+          ${step}
+          m2 = zr * zr + zi * zi;
+          if (m2 > 16.0) { escaped = true; break; }
+        }
+        float shade = 0.0;
+        if (escaped) {
+          float mod = sqrt(m2);
+          ${shade}
+        }
+        if (uInvert) shade = 1.0 - shade;
+        outColor = vec4(vec3(shade), 1.0);
       }
-      if (uInvert) shade = 1.0 - shade;
-      outColor = vec4(vec3(shade), 1.0);
-    }
-  `;
+    `;
+  }
 
   function compile(type, src) {
     const sh = gl.createShader(type);
@@ -1127,17 +1908,12 @@
     return program;
   }
 
-  function initGL() {
-    gl = canvas.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      preserveDrawingBuffer: false,
-      powerPreference: "high-performance"
-    });
-    if (!gl) throw new Error("WebGL2 is unavailable in this browser.");
-
-    fastProgram = makeProgram(FAST_FRAGMENT);
-
+  function rebuildProgram() {
+    const active = customCompiled && state.fn === "custom" ? customCompiled : null;
+    const source = fragmentSource(active ? active.glsl : null, active ? active.analytic : null);
+    const next = makeProgram(source);
+    if (fastProgram) gl.deleteProgram(fastProgram);
+    fastProgram = next;
     fastLoc = {
       res: gl.getUniformLocation(fastProgram, "uRes"),
       center: gl.getUniformLocation(fastProgram, "uCenter"),
@@ -1145,9 +1921,22 @@
       cos: gl.getUniformLocation(fastProgram, "uCos"),
       sin: gl.getUniformLocation(fastProgram, "uSin"),
       iter: gl.getUniformLocation(fastProgram, "uMaxIter"),
-      invert: gl.getUniformLocation(fastProgram, "uInvert")
+      power: gl.getUniformLocation(fastProgram, "uPower"),
+      invert: gl.getUniformLocation(fastProgram, "uInvert"),
+      startC: gl.getUniformLocation(fastProgram, "uStartC")
     };
+  }
 
+  function initGL() {
+    gl = canvas.getContext("webgl2", {
+      alpha: false,
+      antialias: false,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance"
+    });
+    if (!gl) throw new Error("WebGL2 is unavailable in this browser.");
+
+    rebuildProgram();
 
     vertexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
@@ -1190,7 +1979,9 @@
   // the GPU resizing path prevents a visible GPU/interactive resize from
   // clearing the finished CPU image.
   function ensureCpuCanvasSize() {
-    const size = targetSize(false);
+    // While moving, render a smaller float64 preview; the idle pass restores
+    // full resolution. Custom formulas are much cheaper this way.
+    const size = targetSize(state.quality === "interactive");
     if (cpuCanvas.width !== size.width || cpuCanvas.height !== size.height) {
       if (cpuActive || cpuPending) cancelCpuJobs();
       cpuLastSignature = null;
@@ -1200,11 +1991,40 @@
     return size;
   }
 
+  function drawGL(width, height, iter, scaleOverride) {
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    const { ca, sa } = rotationBasis();
+    gl.useProgram(fastProgram);
+    bindGeometry(fastProgram);
+    gl.uniform2f(fastLoc.res, width, height);
+    gl.uniform1f(fastLoc.scale, scaleOverride || state.scale);
+    gl.uniform1f(fastLoc.cos, ca);
+    gl.uniform1f(fastLoc.sin, sa);
+    gl.uniform1i(fastLoc.iter, iter);
+    gl.uniform1i(fastLoc.power, currentFunction().power);
+    gl.uniform1i(fastLoc.invert, state.invert ? 1 : 0);
+    gl.uniform1i(fastLoc.startC, state.z0 === "c" ? 1 : 0);
+    gl.uniform2f(fastLoc.center, Math.fround(state.cx), Math.fround(state.cy));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   function render() {
     if (!gl) return;
+    if (rotCpuBusy) { updateHud(); return; }
+    if (rotating) {
+      rotating = false;
+      rotCache = null;
+      rotCanvas.hidden = true;
+      rotCanvas.width = 0;
+      rotCanvas.height = 0;
+      canvas.hidden = false;
+    }
     updateHud();
 
-    if (state.scale < CPU_THRESHOLD) {
+    if (state.scale < cpuThreshold()) {
       ensureCpuCanvasSize();
       const switching = cpuCanvas.hidden;
       cpuCanvas.hidden = false;
@@ -1222,110 +2042,336 @@
     }
     if (cpuActive || cpuPending) cancelCpuJobs();
 
-    const width = canvas.width;
-    const height = canvas.height;
-    gl.viewport(0, 0, width, height);
-    gl.clearColor(0, 0, 0, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-
-    const { ca, sa } = rotationBasis();
     const iter = state.quality === "interactive"
       ? Math.min(currentIterations(), 1200)
       : currentIterations();
+    drawGL(canvas.width, canvas.height, iter);
+  }
 
-    gl.useProgram(fastProgram);
-    bindGeometry(fastProgram);
-    gl.uniform2f(fastLoc.res, width, height);
-    gl.uniform1f(fastLoc.scale, state.scale);
-    gl.uniform1f(fastLoc.cos, ca);
-    gl.uniform1f(fastLoc.sin, sa);
-    gl.uniform1i(fastLoc.iter, iter);
-    gl.uniform1i(fastLoc.invert, state.invert ? 1 : 0);
-    gl.uniform2f(fastLoc.center, Math.fround(state.cx), Math.fround(state.cy));
+  /* Rotation is a rigid turn of the already-rendered plane: capture one
+     square covering the viewport diagonal, then spin that square instead of
+     re-evaluating the fractal on every pointer move. */
+  function rotationKey() {
+    return [state.cx, state.cy, state.scale, state.fn, state.customExpr,
+      state.z0, state.invert, currentIterations()].join("|");
+  }
 
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  function captureRotation() {
+    if (!gl) return false;
+    if (state.scale < cpuThreshold()) {
+      if (rotCache && rotCache.key === rotationKey()) return true;
+      if (!rotCpuBusy && !pendingRotation) {
+        pendingRotation = true;
+        captureRotationCpu();
+      }
+      return false;
+    }
+    const w = window.innerWidth, h = window.innerHeight;
+    const D = Math.ceil(Math.hypot(w, h)) + 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const S = Math.min(1500, Math.round(D * dpr));
+    const key = rotationKey();
+    if (rotCache && rotCache.key === key && rotCache.canvas.width === S) return true;
+
+    const oldW = canvas.width, oldH = canvas.height;
+    const wasHidden = canvas.hidden;
+    canvas.hidden = false;
+    canvas.width = S;
+    canvas.height = S;
+    drawGL(S, S, currentIterations(), state.scale * D / h);
+    const square = document.createElement("canvas");
+    square.width = S;
+    square.height = S;
+    square.getContext("2d").drawImage(canvas, 0, 0);
+    canvas.width = oldW;
+    canvas.height = oldH;
+    canvas.hidden = wasHidden;
+    drawGL(oldW, oldH, currentIterations());
+    rotCache = { canvas: square, angle: state.angle, key, D };
+    return true;
+  }
+
+  // Deep views need a float64 square too. One reduced-quality CPU pass is
+  // prepared in the background, then the same 2D spin is used.
+  function captureRotationCpu() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const D = Math.ceil(Math.hypot(w, h)) + 2;
+    const S = Math.min(820, Math.round(D * 0.75));
+    const square = document.createElement("canvas");
+    square.width = S;
+    square.height = S;
+    const key = rotationKey();
+    const preview = document.createElement("canvas");
+    preview.width = w;
+    preview.height = h;
+    preview.getContext("2d").drawImage(cpuCanvas, 0, 0, cpuCanvas.width, cpuCanvas.height, 0, 0, w, h);
+    const oldW = cpuCanvas.width, oldH = cpuCanvas.height;
+    cancelCpuJobs();
+    cpuCanvas.width = S;
+    cpuCanvas.height = S;
+    cpuCanvas.hidden = true;
+    canvas.hidden = true;
+    rotCanvas.width = w;
+    rotCanvas.height = h;
+    rotCtx.drawImage(preview, 0, 0);
+    rotCanvas.hidden = false;
+    const job = {
+      id: ++cpuJobSeq,
+      width: S,
+      height: S,
+      cx: state.cx,
+      cy: state.cy,
+      scale: state.scale * D / h,
+      angle: state.angle,
+      maxIter: Math.min(currentIterations(), 2200),
+      power: currentFunction().power,
+      invert: state.invert,
+      z0: state.z0 === "c",
+      mode: "full",
+      onDone: () => {
+        square.getContext("2d").drawImage(cpuCanvas, 0, 0);
+        cpuCanvas.width = oldW;
+        cpuCanvas.height = oldH;
+        rotCache = { canvas: square, angle: job.angle, key, D };
+        rotCpuBusy = false;
+        if (pendingRotation) {
+          pendingRotation = false;
+          beginRotation();
+        } else {
+          rotCanvas.hidden = true;
+          requestRender();
+        }
+      },
+      onCancel: () => {
+        rotCpuBusy = false;
+        pendingRotation = false;
+        cpuCanvas.width = oldW;
+        cpuCanvas.height = oldH;
+        cpuCanvas.hidden = true;
+        rotCanvas.hidden = true;
+        canvas.hidden = false;
+      }
+    };
+    rotCpuBusy = true;
+    startCpuJob(job);
+    setStatus("Preparing rotation…");
+  }
+
+  function drawRotated() {
+    if (!rotCache) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    if (rotCanvas.width !== w || rotCanvas.height !== h) {
+      rotCanvas.width = w;
+      rotCanvas.height = h;
+    }
+    rotCtx.fillStyle = "#000";
+    rotCtx.fillRect(0, 0, w, h);
+    const delta = (state.angle - rotCache.angle) * Math.PI / 180;
+    rotCtx.save();
+    rotCtx.translate(w / 2, h / 2);
+    rotCtx.rotate(delta);
+    rotCtx.drawImage(rotCache.canvas, -rotCache.D / 2, -rotCache.D / 2, rotCache.D, rotCache.D);
+    rotCtx.restore();
+  }
+
+  function stopRotationDisplay() {
+    pendingRotation = false;
+    if (!rotating) return;
+    rotating = false;
+    rotCache = null;
+    rotCanvas.hidden = true;
+    canvas.hidden = false;
+  }
+
+  function beginRotation() {
+    if (rotating || !captureRotation()) return false;
+    rotating = true;
+    rotCanvas.hidden = false;
+    canvas.hidden = true;
+    cpuCanvas.hidden = true;
+    drawRotated();
+    return true;
+  }
+
+  function endRotation() {
+    if (!rotating) return;
+    stopRotationDisplay();
+    requestRender();
   }
 
   /* Deep views use the CPU in float64. This avoids the precision wall of
      float32/double-single GPUs and matches the editor renders exactly. */
-  const CPU_WORKER_SOURCE = `
-    self.onmessage = function (event) {
-      const job = event.data;
-      const id = job.id;
-      const w = job.width;
-      const h = job.height;
-      const y0 = job.y0;
-      const y1 = job.y1;
-      const cx = job.cx;
-      const cy = job.cy;
-      const scale = job.scale;
-      const maxIter = job.maxIter;
-      const invert = job.invert;
-      const angle = job.angle * Math.PI / 180;
-      const ca = Math.cos(angle);
-      const sa = Math.sin(angle);
-      const invH = 1 / h;
-      const pxPerUnit = h / scale;
-      const rows = y1 - y0;
-      const buf = new Uint8ClampedArray(rows * w * 4);
-      const nxArr = new Float64Array(w);
-      for (let x = 0; x < w; x++) nxArr[x] = (x + 0.5 - w * 0.5) * invH;
-      let o = 0;
-      for (let y = y0; y < y1; y++) {
-        const ny = (y + 0.5 - h * 0.5) * invH;
-        const nyCa = ny * ca;
-        const nySa = ny * sa;
-        for (let x = 0; x < w; x++) {
-          const nx = nxArr[x];
-          const dyr = nyCa - nx * sa;
-          const dxr = nx * ca + nySa;
-          const cr = cx + dyr * scale;
-          const ci = cy - dxr * scale;
-
-          const q = (cr - 0.25) * (cr - 0.25) + ci * ci;
-          const inCardioid = q * (q + (cr - 0.25)) <= 0.25 * ci * ci;
-          const inBulb = (cr + 1) * (cr + 1) + ci * ci <= 0.0625;
-
-          let shade = 0;
-          if (!inCardioid && !inBulb) {
-            let zr = 0, zi = 0, dzr = 0, dzi = 0, m2 = 0;
-            let escaped = false;
-            for (let iter = 0; iter < maxIter; iter++) {
-              const ndzr = 2 * (zr * dzr - zi * dzi) + 1;
-              const ndzi = 2 * (zr * dzi + zi * dzr);
-              dzr = ndzr;
-              dzi = ndzi;
-              const zr2 = zr * zr;
-              const zi2 = zi * zi;
-              zi = 2 * zr * zi + ci;
-              zr = zr2 - zi2 + cr;
-              m2 = zr * zr + zi * zi;
-              if (m2 > 16) { escaped = true; break; }
-            }
-            if (escaped) {
-              const mod = Math.sqrt(m2);
-              const dmag = Math.sqrt(dzr * dzr + dzi * dzi);
-              const dist = dmag > 1e-12 ? mod * Math.log(mod) / dmag : 0;
-              const px = dist * pxPerUnit;
-              shade = Math.max(Math.exp(-px / 1.35), Math.exp(-px / 4.5) * 0.16);
-            }
-          }
-          let v = shade * 255;
-          if (invert) v = 255 - v;
-          buf[o++] = v;
-          buf[o++] = v;
-          buf[o++] = v;
-          buf[o++] = 255;
-        }
+  function cpuWorkerSource(customFn, analytic = null) {
+    const builtinStep = `
+      if (power === 3) {
+        const z2r = zr * zr - zi * zi;
+        const z2i = 2 * zr * zi;
+        const ndzr = 3 * (z2r * dzr - z2i * dzi) + 1;
+        const ndzi = 3 * (z2r * dzi + z2i * dzr);
+        dzr = ndzr;
+        dzi = ndzi;
+        const nzr = z2r * zr - z2i * zi + cr;
+        const nzi = z2r * zi + z2i * zr + ci;
+        zr = nzr;
+        zi = nzi;
+      } else {
+        const ndzr = 2 * (zr * dzr - zi * dzi) + 1;
+        const ndzi = 2 * (zr * dzi + zi * dzr);
+        dzr = ndzr;
+        dzi = ndzi;
+        const zr2 = zr * zr;
+        const zi2 = zi * zi;
+        zi = 2 * zr * zi + ci;
+        zr = zr2 - zi2 + cr;
       }
-      self.postMessage({ id, y0, y1, buf }, [buf.buffer]);
-    };
-  `;
+    `;
+    const analyticStep = analytic && analytic.exponent !== null
+      ? `
+        const ka = ${analytic.exponent};
+        const kb = ${analytic.exponent - 1};
+        const ma = Math.max(Math.hypot(zr, zi), 1e-30);
+        const ta = Math.atan2(zi, zr);
+        const ea = Math.exp(ka * Math.log(ma));
+        const zkr = ea * Math.cos(ka * ta), zki = ea * Math.sin(ka * ta);
+        const eb = Math.exp(kb * Math.log(ma));
+        const zk1r = eb * Math.cos(kb * ta), zk1i = eb * Math.sin(kb * ta);
+        const ndzr = ka * (zk1r * dzr - zk1i * dzi) + fpr;
+        const ndzi = ka * (zk1r * dzi + zk1i * dzr) + fpi;
+        dzr = ndzr;
+        dzi = ndzi;
+        zr = zkr + fa[0];
+        zi = zki + fa[1];
+      `
+      : `
+        let vr = 1, vi = 0, dr = 0, di = 0;
+        for (let k = 0; k < ${analytic ? analytic.power : 0}; k++) {
+          const ndr = dr * zr - di * zi + vr;
+          const ndi = dr * zi + di * zr + vi;
+          dr = ndr; di = ndi;
+          const nvr = vr * zr - vi * zi;
+          vi = vr * zi + vi * zr;
+          vr = nvr;
+        }
+        const ndzr = dr * dzr - di * dzi + fpr;
+        const ndzi = dr * dzi + di * dzr + fpi;
+        dzr = ndzr;
+        dzi = ndzi;
+        zr = vr + fa[0];
+        zi = vi + fa[1];
+      `;
+    const numericStep = `
+      cfn(zr, zi, cr, ci, out);
+      const vr = out[0], vi = out[1];
+      cfn(pr, pi, cr + eps, ci, out);
+      pr = out[0]; pi = out[1];
+      zr = vr; zi = vi;
+    `;
+    const deShade = `
+      const dmag = Math.sqrt(dzr * dzr + dzi * dzi);
+      const dist = dmag > 1e-12 ? mod * Math.log(mod) / dmag : 0;
+      const px = dist * pxPerUnit;
+      shade = Math.max(Math.exp(-px / 1.35), Math.exp(-px / 4.5) * 0.16);
+    `;
+    const numericShade = `
+      const derR = (pr - zr) / eps;
+      const derI = (pi - zi) / eps;
+      const dmag = Math.sqrt(derR * derR + derI * derI);
+      const dist = dmag > 1e-12 ? mod * Math.log(mod) / dmag : 0;
+      const px = dist * pxPerUnit;
+      shade = Math.max(Math.exp(-px / 1.35), Math.exp(-px / 4.5) * 0.16);
+    `;
+    const step = analytic ? analyticStep : (customFn ? numericStep : builtinStep);
+    const shade = customFn && !analytic ? numericShade : deShade;
+    return `
+      ${analytic ? analytic.cJs : ""}
+      ${customFn && !analytic ? customFn : ""}
+      self.onmessage = function (event) {
+        const job = event.data;
+        const id = job.id;
+        const w = job.width;
+        const h = job.height;
+        const y0 = job.y0;
+        const y1 = job.y1;
+        const cx = job.cx;
+        const cy = job.cy;
+        const scale = job.scale;
+        const maxIter = job.maxIter;
+        const power = job.power === 3 ? 3 : (job.power === 0 ? 0 : 2);
+        const startC = !!job.z0;
+        const invert = job.invert;
+        const angle = job.angle * Math.PI / 180;
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+        const invH = 1 / h;
+        const pxPerUnit = h / scale;
+        ${customFn ? "const eps = Math.max(1e-14, scale * 1e-6);" : ""}
+        const rows = y1 - y0;
+        const buf = new Uint8ClampedArray(rows * w * 4);
+        const nxArr = new Float64Array(w);
+        ${customFn && !analytic ? "const out = new Float64Array(2);" : ""}
+        ${analytic ? "const fa = new Float64Array(2), fb = new Float64Array(2), fc = new Float64Array(2);" : ""}
+        for (let x = 0; x < w; x++) nxArr[x] = (x + 0.5 - w * 0.5) * invH;
+        let o = 0;
+        for (let y = y0; y < y1; y++) {
+          const ny = (y + 0.5 - h * 0.5) * invH;
+          const nyCa = ny * ca;
+          const nySa = ny * sa;
+          for (let x = 0; x < w; x++) {
+            const nx = nxArr[x];
+            const dyr = nyCa - nx * sa;
+            const dxr = nx * ca + nySa;
+            const cr = cx + dyr * scale;
+            const ci = cy - dxr * scale;
+            ${analytic ? `
+              cfnC(cr, ci, fa);
+              cfnC(cr + eps, ci, fb);
+              cfnC(cr, ci + eps, fc);
+              const fxr = (fb[0] - fa[0]) / eps, fxi = (fb[1] - fa[1]) / eps;
+              const fyr = (fc[0] - fa[0]) / eps, fyi = (fc[1] - fa[1]) / eps;
+              const useX = fxr * fxr + fxi * fxi >= fyr * fyr + fyi * fyi;
+              const fpr = useX ? fxr : fyr, fpi = useX ? fxi : fyi;
+            ` : ""}
+
+            // These interior shortcuts belong to z²+c only.
+            const q = (cr - 0.25) * (cr - 0.25) + ci * ci;
+            const inCardioid = power === 2 && q * (q + (cr - 0.25)) <= 0.25 * ci * ci;
+            const inBulb = power === 2 && (cr + 1) * (cr + 1) + ci * ci <= 0.0625;
+
+            let shade = 0;
+            if (!inCardioid && !inBulb) {
+              let zr = startC ? cr : 0, zi = startC ? ci : 0, dzr = startC ? 1 : 0, dzi = 0, m2 = 0;
+              ${customFn && !analytic ? "let pr = startC ? cr + eps : 0, pi = startC ? ci : 0;" : ""}
+              let escaped = false;
+              for (let iter = 0; iter < maxIter; iter++) {
+                ${step}
+                m2 = zr * zr + zi * zi;
+                if (m2 > 16) { escaped = true; break; }
+              }
+              if (escaped) {
+                const mod = Math.sqrt(m2);
+                ${shade}
+              }
+            }
+            let v = shade * 255;
+            if (invert) v = 255 - v;
+            buf[o++] = v;
+            buf[o++] = v;
+            buf[o++] = v;
+            buf[o++] = 255;
+          }
+        }
+        self.postMessage({ id, y0, y1, buf }, [buf.buffer]);
+      };
+    `;
+  }
 
   function ensureCpuWorkers() {
     if (cpuWorkers.length) return;
     if (!cpuWorkerURL) {
-      cpuWorkerURL = URL.createObjectURL(new Blob([CPU_WORKER_SOURCE], { type: "text/javascript" }));
+      const active = customCompiled && state.fn === "custom" ? customCompiled : null;
+      cpuWorkerURL = URL.createObjectURL(new Blob([
+        cpuWorkerSource(active ? active.js : null, active ? active.analytic : null)
+      ], { type: "text/javascript" }));
     }
     const count = Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4));
     for (let i = 0; i < count; i++) {
@@ -1342,11 +2388,22 @@
 
   function cancelCpuJobs() {
     const restoreStatus = cpuActive ? cpuActive.previousStatus : null;
+    const cancelled = cpuActive;
     cpuWorkers.forEach(worker => worker.terminate());
     cpuWorkers = [];
     cpuActive = null;
     cpuPending = null;
+    if (cancelled && cancelled.onCancel) cancelled.onCancel();
     if (restoreStatus) setStatus(restoreStatus);
+  }
+
+  // The worker blob is generated per function, so old workers must be thrown
+  // away when the iteration formula changes.
+  function invalidateCpuWorkers() {
+    cancelCpuJobs();
+    if (cpuWorkerURL) URL.revokeObjectURL(cpuWorkerURL);
+    cpuWorkerURL = null;
+    cpuLastSignature = null;
   }
 
   function cpuWorkerMessage(event) {
@@ -1367,6 +2424,7 @@
     } else if (job.mode === "full") {
       setStatus(job.previousStatus);
     }
+    if (job.onDone) job.onDone();
   }
 
   function startCpuJob(job) {
@@ -1402,7 +2460,9 @@
         scale: job.scale,
         angle: job.angle,
         maxIter: job.maxIter,
-        invert: job.invert
+        power: job.power,
+        invert: job.invert,
+        z0: job.z0
       });
     });
   }
@@ -1423,7 +2483,8 @@
   }
 
   function requestCpuRender() {
-    if (state.scale >= CPU_THRESHOLD) return;
+    if (rotCpuBusy) return;
+    if (state.scale >= cpuThreshold()) return;
     const width = cpuCanvas.width;
     const height = cpuCanvas.height;
     if (!width || !height) return;
@@ -1438,12 +2499,14 @@
       scale: state.scale,
       angle: state.angle,
       maxIter: interactive ? 800 : fullIter,
+      power: currentFunction().power,
       invert: state.invert,
+      z0: state.z0 === "c",
       mode: interactive ? "interactive" : "full"
     };
     const signature = [
       job.width, job.height, job.cx, job.cy, job.scale,
-      job.angle, job.maxIter, job.invert
+      job.angle, job.maxIter, job.power, job.invert, job.z0
     ].join("|");
     if (cpuActive && cpuActive.signature === signature) return;
     if (cpuPending && cpuPending.signature === signature) return;
@@ -1483,7 +2546,7 @@
 
   function scheduleFull() {
     clearTimeout(idleTimer);
-    const delay = state.scale < CPU_THRESHOLD ? CPU_FULL_DELAY : 180;
+    const delay = state.scale < cpuThreshold() ? CPU_FULL_DELAY : 180;
     idleTimer = setTimeout(() => {
       state.quality = "full";
       requestRender();
@@ -1494,9 +2557,11 @@
     const cx = state.cx;
     const cy = state.cy;
     const sign = cy < 0 ? "−" : "+";
+    const fn = currentFunction();
+    $("hudFunction").textContent = `${fn.name} · ${fn.formula}`;
     $("hudCenter").textContent = `${fmt(cx)} ${sign} ${fmt(Math.abs(cy))}i`;
     $("hudScale").textContent = fmt(state.scale);
-    $("hudZoom").textContent = `${fmt(3.0 / state.scale, 3)}×`;
+    $("hudZoom").textContent = `${fmt(fn.view.scale / state.scale, 3)}×`;
     $("hudAngle").textContent = `${state.angle.toFixed(2)}°`;
     $("hudIter").textContent = String(currentIterations());
   }
@@ -1770,6 +2835,7 @@
       pointerAngle: Math.atan2(p.y - window.innerHeight * 0.5, p.x - window.innerWidth * 0.5)
     };
     surface.classList.add(drag.mode === "rotate" ? "rotating" : "dragging");
+    if (drag.mode === "rotate") beginRotation();
   }
 
   function twoPointerState() {
@@ -1784,6 +2850,7 @@
   }
 
   function beginGesture() {
+    stopRotationDisplay();
     const t = twoPointerState();
     if (!t) return;
     const anchor = screenToComplex(t.mid.x, t.mid.y);
@@ -1862,7 +2929,10 @@
     const moved = drag ? drag.moved : false;
     if (activePointers.size === 0) {
       drag = null;
-      if (moved) scheduleFull();
+      if (moved) {
+        stopRotationDisplay();
+        scheduleFull();
+      }
     } else if (activePointers.size === 1) {
       const [p] = [...activePointers.values()];
       startPan({ button: 0, shiftKey: false, altKey: false }, p);
@@ -1906,6 +2976,7 @@
     else if (event.key === "h" || event.key === "H") { event.preventDefault(); toggleHud(); }
     else if (event.key === "s" || event.key === "S") { event.preventDefault(); saveCurrentPoint(); }
     else if (event.key === "p" || event.key === "P") { event.preventDefault(); togglePanel(); }
+    else if (event.key === "b" || event.key === "B") { event.preventDefault(); toggleFunctions(); }
     else if (event.key === "f" || event.key === "F") { event.preventDefault(); toggleFullscreen(); }
     else if (event.key === "?") { event.preventDefault(); toggleHelp(); }
   });
@@ -1919,13 +2990,15 @@
     else if (event.key === "h" || event.key === "H") { event.preventDefault(); toggleHud(); }
     else if (event.key === "?" || (event.key === "/" && event.shiftKey)) { event.preventDefault(); toggleHelp(); }
     else if (event.key === "p" || event.key === "P") { event.preventDefault(); togglePanel(); }
+    else if (event.key === "b" || event.key === "B") { event.preventDefault(); toggleFunctions(); }
   });
 
   function resetView() {
-    state.cx = DEFAULT_VIEW.cx;
-    state.cy = DEFAULT_VIEW.cy;
-    state.scale = DEFAULT_VIEW.scale;
-    state.angle = DEFAULT_VIEW.angle;
+    const view = currentFunction().view;
+    state.cx = view.cx;
+    state.cy = view.cy;
+    state.scale = view.scale;
+    state.angle = view.angle;
     state.activePoint = null;
     state.quality = "full";
     state.maxIter = 0;
@@ -1934,7 +3007,7 @@
     syncNavigateFields();
     requestRender();
     schedulePersist();
-    setStatus("View reset.");
+    setStatus(`${currentFunction().name} view reset.`);
   }
 
   function toggleInvert() {
@@ -1958,6 +3031,101 @@
     const show = typeof force === "boolean" ? force : panel.hidden;
     panel.hidden = !show;
     $("pointsBtn").classList.toggle("active", show);
+    // Only one dropdown panel is visible at a time.
+    if (show) toggleFunctions(false);
+  }
+
+  function toggleFunctions(force) {
+    const panel = $("functionsPanel");
+    const show = typeof force === "boolean" ? force : panel.hidden;
+    panel.hidden = !show;
+    $("functionsBtn").classList.toggle("active", show);
+    if (show) togglePanel(false);
+  }
+
+  function applyFunctionIdentity() {
+    const fn = currentFunction();
+    document.title = `${fn.name} — Explore`;
+    $("brandEyebrow").textContent = `${fn.name} / live geometry`;
+    $("brandTitle").firstChild.nodeValue = `${fn.name} `;
+    $("hudFunction").textContent = `${fn.name} · ${fn.formula}`;
+    $("glcanvas").setAttribute("aria-label", `Interactive ${fn.name} explorer`);
+    $("customFormula").textContent = state.customExpr;
+    document.querySelectorAll("#functionList .function-row").forEach(row => {
+      const selected = row.dataset.fn === state.fn;
+      row.classList.toggle("selected", selected);
+      row.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  }
+
+  function showExprError(message) {
+    const box = $("functionError");
+    box.textContent = message || "";
+    box.hidden = !message;
+  }
+
+  function rebuildRenderer() {
+    if (!gl) return;
+    rebuildProgram();
+    invalidateCpuWorkers();
+    cpuLastSignature = null;
+    state.quality = "full";
+    requestRender();
+  }
+
+  function applyCustomExpression(source, options = {}) {
+    const expr = (source || "").trim();
+    let compiled;
+    try {
+      compiled = compileCustomExpression(expr);
+    } catch (error) {
+      showExprError(error.message || String(error));
+      return false;
+    }
+    showExprError("");
+    const changed = state.fn !== "custom" || state.customExpr !== expr || !customCompiled;
+    customCompiled = compiled;
+    state.customExpr = expr;
+    state.fn = "custom";
+    $("functionExpr").value = expr;
+    persistCustomExpr();
+    persistFunction();
+    applyFunctionIdentity();
+    if (changed) rebuildRenderer();
+    if (!options.silent) {
+      setStatus(`Custom: z → ${expr}.`);
+      toggleFunctions(false);
+    }
+    return true;
+  }
+
+  function setZ0(mode) {
+    if (mode !== "zero" && mode !== "c") return;
+    state.z0 = mode;
+    persistZ0();
+    $("z0Zero").classList.toggle("active", mode === "zero");
+    $("z0C").classList.toggle("active", mode === "c");
+    cpuLastSignature = null;
+    state.quality = "full";
+    requestRender();
+    setStatus(mode === "c" ? "Start z at c (matches zSnout)." : "Start z at 0.");
+  }
+
+  function setFunction(key) {
+    if (key === "custom") {
+      applyCustomExpression($("functionExpr").value || state.customExpr);
+      return;
+    }
+    if (!FUNCTIONS[key]) return;
+    const changed = key !== state.fn;
+    state.fn = key;
+    persistFunction();
+    applyFunctionIdentity();
+    if (changed) {
+      rebuildRenderer();
+      setStatus(`${FUNCTIONS[key].name}: iterating ${FUNCTIONS[key].formula}.`);
+    }
+    toggleFunctions(false);
   }
 
   function toggleHelp(force) {
@@ -1985,6 +3153,41 @@
   $("importFile").addEventListener("change", event => importPointsFile(event.target.files[0]));
   $("pointsBtn").addEventListener("click", () => togglePanel());
   $("panelCloseBtn").addEventListener("click", () => togglePanel(false));
+  $("functionsBtn").addEventListener("click", () => toggleFunctions());
+  $("functionsCloseBtn").addEventListener("click", () => toggleFunctions(false));
+  $("functionList").addEventListener("click", event => {
+    const row = event.target.closest("[data-fn]");
+    if (row) setFunction(row.dataset.fn);
+  });
+  $("z0Zero").addEventListener("click", () => setZ0("zero"));
+  $("z0C").addEventListener("click", () => setZ0("c"));
+  $("applyExprBtn").addEventListener("click", () => applyCustomExpression($("functionExpr").value));
+  $("exprDefaultBtn").addEventListener("click", () => {
+    $("functionExpr").value = DEFAULT_CUSTOM_EXPR;
+    showExprError("");
+    applyCustomExpression(DEFAULT_CUSTOM_EXPR);
+  });
+  $("functionExpr").addEventListener("input", () => showExprError(""));
+  $("functionExpr").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      applyCustomExpression(event.target.value);
+    }
+  });
+  $("exprChips").addEventListener("click", event => {
+    const chip = event.target.closest("[data-ins]");
+    if (!chip) return;
+    const area = $("functionExpr");
+    const insert = chip.dataset.ins;
+    const caret = Number(chip.dataset.caret || insert.length);
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
+    area.value = area.value.slice(0, start) + insert + area.value.slice(end);
+    const pos = start + caret;
+    area.focus();
+    area.setSelectionRange(pos, pos);
+    showExprError("");
+  });
   $("helpBtn").addEventListener("click", () => toggleHelp());
   $("helpCloseBtn").addEventListener("click", () => toggleHelp(false));
   $("pointName").addEventListener("keydown", event => {
@@ -2045,11 +3248,25 @@
   window.addEventListener("beforeunload", () => {
     persistView();
     persistPoints();
+    persistFunction();
+    persistCustomExpr();
+    persistZ0();
   });
 
   /* ── boot ────────────────────────────────────────────── */
 
   function boot() {
+    state.fn = loadStoredFunction();
+    state.customExpr = loadStoredCustomExpr();
+    state.z0 = loadStoredZ0();
+    if (state.fn === "custom" && !applyCustomExpression(state.customExpr, { silent: true })) {
+      state.fn = DEFAULT_FUNCTION;
+      state.customExpr = DEFAULT_CUSTOM_EXPR;
+      showExprError("");
+      persistFunction();
+      persistCustomExpr();
+    }
+
     try {
       initGL();
     } catch (error) {
@@ -2059,6 +3276,9 @@
       return;
     }
 
+    applyFunctionIdentity();
+    $("z0Zero").classList.toggle("active", state.z0 === "zero");
+    $("z0C").classList.toggle("active", state.z0 === "c");
     state.points = loadStoredPoints();
     state.hideDefaults = loadHideDefaults();
     const savedView = loadStoredView();
